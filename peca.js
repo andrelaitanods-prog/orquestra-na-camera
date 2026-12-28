@@ -26,3 +26,14 @@ export const PARTES = [
   { nome: 'Contrabaixos', id: 'cb', notas: vc.map(n => ({ ...n, midi: n.midi - 12 })) },
 ];
 export const INICIOS = [...new Set(PARTES.flatMap(p => p.notas.map(n => n.t)))].sort((a, b) => a - b);
+
+// Entradas por naipe, como na Nona: o tema começa nos violoncelos e baixos e passa às violas, aos segundos e aos primeiros violinos, quatro compassos cada.
+const baixa = (l, o) => l.replace(/([A-G]#?)(\d)/g, (_, n, d) => n + (+d - o)), junta = (...l) => le(l.join(' | ')), depois = (l, t) => l.map(n => ({ ...n, t: n.t + t }));
+const Bsolo = B.v1.replace('F#5:2', 'F#5'), temaVc = junta(baixa(A.v1, 2), baixa(aberto.v1, 2)), temaVa = junta(baixa(A.v1, 1), baixa(fechado.v1, 1)), temaV2 = junta(Bsolo);
+const vcE = [...temaVc, ...depois(junta(A.vc, fechado.vc, B.vc, A.vc, fechado.vc), 16)], vaE = [...depois(temaVa, 16), ...depois(junta(B.va, A.va, fechado.va), 32)], v2E = [...depois(temaV2, 32), ...depois(junta(A.v2, fechado.v2), 48)], v1E = depois(junta(A.v1, fechado.v1), 48);
+export const COM_ENTRADAS = {
+  titulo: 'Beethoven: Ode à Alegria, com entradas por naipe', tema: [...temaVc.map(n => ({ ...n, nome: baixa(n.nome, -2) })), ...depois(temaVa, 16).map(n => ({ ...n, nome: baixa(n.nome, -1) })), ...depois(temaV2, 32), ...v1E],
+  partes: PARTES.map(p => ({ ...p, notas: { v1: v1E, v2: v2E, va: vaE, vc: vcE, cb: vcE.map(n => ({ ...n, midi: n.midi - 12 })) }[p.id] })),
+  // livre: os cellos começam com o levare, sem precisar de entrada à parte
+  entradas: [{ id: 'vc', nome: 'Cellos e baixos', t: 0, livre: true }, { id: 'va', nome: 'Violas', t: 16 }, { id: 'v2', nome: 'Violinos II', t: 32 }, { id: 'v1', nome: 'Violinos I', t: 48 }],
+};

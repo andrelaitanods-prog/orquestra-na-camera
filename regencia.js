@@ -36,6 +36,7 @@ export class Regente {
     this.hist = []; this.histE = []; this.topo = null; this.desceu = false; this.pico = 0; this.py = null;
     this.parado = false; this.tParado = null; this.desdeParado = null; this.visto = null; this.tCorte = -9; this.armado = false; this.soltou = false;
   }
+  peca(inicios) { this.inicios = [...new Set(inicios)].sort((a, b) => a - b); this.ultimo = this.inicios.at(-1); this.reinicia(); }
   get bpm() { return 60 / this.T; }
   get soando() { return this.estado === 'tocando' || this.estado === 'fermata'; }
 

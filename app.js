@@ -1,6 +1,7 @@
 import { CorteEsquerda } from './corte.js';
 import { Regente, Fechamento, punhoFechado, nomeDinamica } from './regencia.js';
-import { PARTES as PECA, INICIOS as TEMPOS, TITULO, COMPASSOS } from './peca.js';
+import { PARTES as PECA, TITULO, COMPASSOS, COM_ENTRADAS } from './peca.js';
+import { Entradas, giro } from './entradas.js';
 import { Orquestra } from './orquestra.js';
 import { partitura } from './partitura.js';
 import { Maos } from './maos.js';
@@ -11,8 +12,8 @@ const $ = id => document.getElementById(id), agora = () => performance.now() / 1
 const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', MOD = 'https://storage.googleapis.com/mediapipe-models/';
 const POSE = MOD + 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', MAOS = MOD + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 // a peça começa no pulso 4: antes dela há um compasso em branco, só do regente
-const BR = 4, PARTES = PECA.map(p => ({ ...p, notas: p.notas.map(n => ({ ...n, t: n.t + BR })) })), INICIOS = TEMPOS.map(t => t + BR);
-const R = new Regente(INICIOS, { desenho: true }), video = $('video'), CEL = new URLSearchParams(location.search).has('cel') || matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600, DEDO = CEL ? 'Reger com o dedo' : 'Reger com o mouse', cursor = CEL ? partitura($('partitura'), PECA[0].notas, COMPASSOS, 2, 520) : partitura($('partitura'), PECA[0].notas, COMPASSOS);
+const BR = 4, desloca = l => l.map(p => ({ ...p, notas: p.notas.map(n => ({ ...n, t: n.t + BR })) })), comeca = l => l.flatMap(p => p.notas.map(n => n.t)); let PARTES = desloca(PECA), E = null; // E: entradas por naipe, quando se treina isso
+const R = new Regente(comeca(PARTES), { desenho: true }), video = $('video'), CEL = new URLSearchParams(location.search).has('cel') || matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600, DEDO = CEL ? 'Reger com o dedo' : 'Reger com o mouse', desenhaPeca = (notas, marcas) => CEL ? partitura($('partitura'), notas, COMPASSOS, 2, 520, marcas) : partitura($('partitura'), notas, COMPASSOS, 4, 1000, marcas); let cursor = desenhaPeca(PECA[0].notas, []);
 if (CEL) { document.body.classList.add('cel'); $('ajustes').open = $('ajuda').open = false; } $('mouse').textContent = DEDO; $('envia').hidden = LOCAL; $('envia').onclick = envia;
 // tela acesa enquanto rege: ninguém toca no aparelho
 let trava = null; const acesa = async l => { try { if (!l) { const x = trava; trava = null; await x?.release(); } else if (!trava) trava = await navigator.wakeLock?.request('screen') ?? null; } catch { trava = null; } };
@@ -24,7 +25,7 @@ const eventos = window.__eventos = []; // para os testes
 const poe = (id, x) => { x = String(x); if ($(id).textContent !== x) $(id).textContent = x; };
 const estado = (t, erro) => { if ($('estado').textContent !== t) $('estado').textContent = t; $('estado').className = erro ? 'erro' : ''; };
 async function som() { orq ??= new Orquestra(); await orq.ctx.resume(); }
-function zera() { R.reinicia(); R.desenho = !ens; R.branco = !ens && $('branco').checked; lados(); R.sensibilidade = +$('sens').value; prox.fill(0); atual.fill(null); A.zera(); orq?.corta(); soava = false; rastro = []; eventos.length = 0; cursor(-1); $('bpm').textContent = '–'; }
+function zera() { R.reinicia(); E?.zera(); R.desenho = !ens; R.branco = !ens && $('branco').checked; lados(); R.sensibilidade = +$('sens').value; prox.fill(0); atual.fill(null); A.zera(); orq?.corta(); soava = false; rastro = []; eventos.length = 0; cursor(-1); $('bpm').textContent = '–'; }
 function para() { vez++; { const f = fluxo, fim = () => f?.getTracks().forEach(t => t.stop()); if (rapida) { rapida = false; Promise.race([exposicao(false), new Promise(r => setTimeout(r, 500))]).finally(fim); } else fim(); botaoRapida(false); } fluxo = null; video.srcObject = null; modo = null; pausa = 0; aviso = ''; ens = null; relato = ''; botaoEnsina(); zera(); $('vazio').hidden = false; $('recomeco').disabled = true; $('camera').textContent = 'Reger com a câmera'; $('mouse').textContent = DEDO; palco(null); $('ouvir').textContent = 'Ouvir a peça'; estado('Escolha como quer reger.'); }
 // para que lado do eixo x fica o "dentro": na câmera a imagem é o espelho do regente
 function lados() { const esq = $('canhoto').checked; R.dentro = (modo === 'camera') !== esq ? 1 : -1; $('diagrama').style.transform = esq ? 'scaleX(-1)' : ''; document.body.classList.toggle('canhoto', esq); }
@@ -55,7 +56,7 @@ const art = () => ens ? TIPOS[ens.i] : $('escolha').value !== 'gesto' ? $('escol
 function carrega(m) { try { const g = JSON.parse(localStorage.getItem(chave(m))); A.modelo = g?.versao === 4 ? g : MODELO; } catch { A.modelo = MODELO; } A.zera(); }
 function botaoEnsina() { $('ensina').disabled = modo !== 'camera' && modo !== 'mouse'; $('ensina').textContent = ens ? 'Cancelar' : A.modelo?.versao ? 'Ensinar de novo' : 'Ensinar meu gesto'; }
 // a orquestra voltou ao começo de um compasso: as notas dali em diante tocam de novo
-R.aoVoltar = p => { PARTES.forEach((q, i) => { prox[i] = q.notas.findIndex(n => n.t >= p - 1e-6); if (prox[i] < 0) prox[i] = q.notas.length; }); anota('voltou', p); };
+R.aoVoltar = p => { E?.volta(p); atual.fill(null); PARTES.forEach((q, i) => { prox[i] = q.notas.findIndex(n => n.t >= p - 1e-6); if (prox[i] < 0) prox[i] = q.notas.length; }); anota('voltou', p); };
 const FALTA = ['', 'O 2 vai para dentro', 'O 3 vai para fora', 'O 4 volta para o centro'];
 function mostraDiagrama() { const i = R.k < 0 || !R.soando ? -1 : R.k % 4; for (let n = 0; n < 4; n++) { const c = i !== n ? '' : R.falta === n ? 'erro' : 'agora', e = $('b' + n); if (e.getAttribute('class') !== c) e.setAttribute('class', c); } }
 R.aoTraco = f => {
@@ -71,7 +72,7 @@ R.aoTraco = f => {
 $('ensina').onclick = () => { relato = ''; pausa = 0; ens = ens ? null : { i: 0, pula: 0, ex: { legato: [], staccato: [], marcato: [] } }; zera(); botaoEnsina(); };
 
 // ---------- laço da música ----------
-function toca(pos) { PARTES.forEach((p, i) => { let n = null; while (prox[i] < p.notas.length && p.notas[prox[i]].t <= pos + 1e-6) n = p.notas[prox[i]++]; if (!n && !soava && prox[i]) { const s = p.notas[prox[i] - 1]; if (s.t + s.d > pos) n = s; } /* volta do corte no meio de uma nota longa */ if (n) { orq.toca(p.id, n.midi, art()); atual[i] = n; if (!i) anota('nota', n.t, art()), eventos.push({ t: agora(), pulso: n.t, art: art() }); }
+function toca(pos) { let chegou = ''; if (E && !ens) { const s = E.passa(agora(), pos); if (s?.dentro) chegou = s.id; if (s) anota('entrada', s.id, s.nota, s.outro?.id || '', pos); } PARTES.forEach((p, i) => { if (E && !ens && modo !== 'ouvir' && !E.pode(p.id)) { while (prox[i] < p.notas.length && p.notas[prox[i]].t <= pos + 1e-6) prox[i]++; return; } let n = null; while (prox[i] < p.notas.length && p.notas[prox[i]].t <= pos + 1e-6) n = p.notas[prox[i]++]; if (!n && (!soava || chegou && chegou === (p.id === 'cb' ? 'vc' : p.id)) && prox[i]) { const s = p.notas[prox[i] - 1]; if (s.t + s.d > pos) n = s; } /* volta do corte no meio de uma nota longa */ if (n) { orq.toca(p.id, n.midi, art()); atual[i] = n; if (!i) anota('nota', n.t, art()), eventos.push({ t: agora(), pulso: n.t, art: art() }); }
   // quanto da nota soa; notas longas ficam quase inteiras, e a última espera o corte
   const q = atual[i], a = art(); if (q && a !== 'legato' && a && pos >= q.t + q.d * (q.d >= 2 ? 0.88 : a === 'staccato' ? 0.38 : 0.78)) { orq.solta(p.id, a === 'staccato'); atual[i] = null; } }); }
 let tAuto = 0, tDin = 0, tMus = 0;
@@ -87,13 +88,13 @@ let tMed = 0;
 function mostra() {
   requestAnimationFrame(mostra); if (!modo) return;
   const linha = cursor(R.pos - BR); if (CEL && linha >= 0) { const f = $('partitura').parentNode, s = $('partitura'); f.scrollTo({ top: s.offsetTop - f.offsetTop + linha * s.getBoundingClientRect().height / Math.ceil(COMPASSOS / 2), behavior: 'smooth' }); }
-  mostraDiagrama(); if (CEL) { poe('conta', R.soando && R.k >= 0 ? R.k % 4 + 1 : ''); const c = R.falta ? 'erro' : R.contando ? 'mudo' : ''; if ($('conta').className !== c) $('conta').className = c; }
+  mostraDiagrama(); mostraNaipes(); if (CEL) { poe('conta', R.soando && R.k >= 0 ? R.k % 4 + 1 : ''); const c = R.falta ? 'erro' : R.contando ? 'mudo' : ''; if ($('conta').className !== c) $('conta').className = c; }
   poe('bpm', modo === 'ouvir' ? 100 : R.k < 0 ? '–' : Math.round(R.bpm)); poe('din', nomeDinamica(R.din)); $('nivel').style.transform = `scaleX(${R.din})`;
   const a = art(); poe('art', a || 'neutra'); if (R.soando) relato = '';
   if (modo === 'ouvir') return estado('Tocando sozinha a 100, para você conhecer a peça.');
   if (carregando) return; const fim = R.soando && R.pos >= R.ultimo;
   const frase = ens && agora() < pausa ? `Muito bem. Pare as mãos. A próxima é ${TIPOS[ens.i]}.` : ens ? `Reja em 4, em ${TIPOS[ens.i]} (${ens.i + 1} de 3), variando um pouco o tamanho: ${ens.ex[TIPOS[ens.i]].length} de ${QUANTOS}. ${R.soando ? '' : FRASES[R.estado]}` : relato && R.estado !== 'tocando' ? relato : '';
-  estado(aviso || frase || (R.perdeu && R.estado === 'cortado' && !R.armado ? `Parei: ${R.falta ? FALTA[R.falta].replace('O ', 'o tempo ').replace(' vai', ' não foi').replace(' volta', ' não voltou') : 'não vi o desenho em 4'}. Pare um instante e recomece do compasso ${Math.max(1, Math.floor((R.k + 1 - BR) / 4) + 1)}.` : R.estado === 'tocando' && R.falta ? FALTA[R.falta] + '.' : '') || (fim ? 'Última nota: segure e corte.' : R.estado === 'cortado' && R.armado ? 'Pronto. Dê o levare para continuar.' : FRASES[R.contando ? 'contando' : R.estado]), !!aviso);
+  estado(aviso || frase || (R.perdeu && R.estado === 'cortado' && !R.armado ? `Parei: ${R.falta ? FALTA[R.falta].replace('O ', 'o tempo ').replace(' vai', ' não foi').replace(' volta', ' não voltou') : 'não vi o desenho em 4'}. Pare um instante e recomece do compasso ${Math.max(1, Math.floor((R.k + 1 - BR) / 4) + 1)}.` : R.estado === 'tocando' && R.falta ? FALTA[R.falta] + '.' : '') || fraseNaipe() || (fim ? 'Última nota: segure e corte.' : R.estado === 'cortado' && R.armado ? 'Pronto. Dê o levare para continuar.' : R.estado === 'fim' && E ? `Fim. Entradas dadas na hora: ${E.placar().join(' de ')}. Toque em Recomeçar para reger de novo.` : FRASES[R.contando ? 'contando' : R.estado]), !!aviso);
   if (modo === 'mouse') desenhaRastro(tela()); else desenhaCamera();
   const l = modo === 'camera' && cam.fps ? `câmera ${Math.round(cam.fps)} quadros/s, leitura ${Math.round(cam.ms)} ms${cam.fps < 22 ? ` (câmera lenta: acenda uma luz à sua frente${$('rapida').hidden ? '' : ' ou use a Câmera rápida'})` : ''}${!LOCAL || gravador.ok === null ? '' : gravador.ok ? ', ensaio gravado para análise' : '. O ensaio NÃO está sendo gravado: feche a janela preta e abra o INICIAR de novo'}` : ''; if (!$('medida').textContent.startsWith(l || '\0') && agora() - tMed > 1) { $('medida').textContent = l && LOCAL && !window.MediaStreamTrackProcessor ? l + '. Este navegador lê a câmera mais devagar: use o Chrome ou o Edge' : l; tMed = agora(); }
 }
@@ -149,6 +150,7 @@ function lacoCamera(id) {
     if (id !== vez) return; const p = pontos[0] || null, asp = cam.asp; cam.p = p; cam.D = $('canhoto').checked ? 15 : 16; if (p) cam.ve = visto(p);
     anota('corpo', t, p ? p[cam.D].visibility : -1, ms);
     M.corpo(t, p && p.map(q => ({ x: q.x * asp, y: q.y, visibility: q.visibility })), k => cam.ve(k));
+    if (E && p) { const g = giro(p.map(q => ({ x: q.x * asp, y: q.y }))); E.olha(t, g, R.pos); anota('cabeca', t, g, E.centro()); }
     const fora = p && !R.soando && (p[cam.D].x < 0.02 || p[cam.D].x > 0.98); foraDe = fora ? foraDe ?? t : null;
     aviso = !p ? 'Não estou vendo você. Fique de frente para a câmera.' : foraDe !== null && t - foraDe > 0.4 ? 'Sua mão sai da imagem. Afaste-se' + (CEL && cam.asp < 1 ? ' ou deite o celular.' : '.') : R.estado === 'esperando' && !cam.d ? 'Erga a mão que bate, dentro da imagem.' : agora() - inicio > 4 && cam.fps < 10 && R.estado === 'esperando' ? `A câmera está lenta (${Math.round(cam.fps)} quadros por segundo). Acenda mais luz e feche outros programas.` : '';
     if (espera && espera.t <= t) { const e = espera; espera = null; leMao(e); }
@@ -160,7 +162,7 @@ function lacoCamera(id) {
     if (t <= tUlt) return; tUlt = t; const asp = cam.asp, D = cam.D;
     tempos.push(agora()); while (tempos[0] < agora() - 2) tempos.shift(); cam.fps = tempos.length / Math.min(2, Math.max(0.3, agora() - inicio)); cam.ms += (ms - cam.ms) * 0.1;
     const m = M.maos(t, pontos.map(h => h.map(q => ({ x: q.x * asp, y: q.y })))), d = m[D], e = m[31 - D];
-    cam.d = d?.p || null; cam.e = e?.p || null; cam.dedo = !!d?.pontos; entra(t, cam.d, cam.e);
+    cam.d = d?.p || null; cam.e = e?.p || null; cam.dedo = !!d?.pontos; if (E && e) E.aponta(t, e.p, R.pos, D === 16 ? 1 : -1, cam.d); entra(t, cam.d, cam.e);
     const naImagem = q => [(q[0] * M.o[2] + M.o[0]) / asp, q[1] * M.o[2] + M.o[1]]; cam.ponta = d && M.o ? naImagem(d.p) : null; cam.esq = e && M.o ? naImagem(e.p) : null;
     cam.punho = {}; for (const [k, m] of [[D, d], [31 - D, e]]) if (m?.pontos && M.o) cam.punho[k] = naImagem([m.p[2], m.p[3]]); // pulsos na velocidade da mão: a figura não anda aos trancos
     const solto = R.segura(t); fecha.leituras = solto ? 2 : cam.fps < 24 ? 3 : 5; if (solto !== segurava) { segurava = solto; corteE.h.length = 0; }
@@ -170,7 +172,7 @@ function lacoCamera(id) {
   // imagem que chega com a leitura ocupada fica guardada (só a mais nova) e segue assim que a leitura termina: menos quadros perdidos
   let guardada = null; const larga = () => { guardada?.f.close(); guardada = null; };
   const manda = (f, t) => { // f: quadro da câmera; quem o recebe também o fecha
-    const t0 = agora(), falta = !cam.d || !cam.dedo, corpo = det.pose.livre && t0 - tCorpo > (cam.fps < 24 ? CEL && cam.ms > 55 ? 0.12 : 0 : !cam.p || falta ? 0.06 : 0.33), mao = det.maos.livre;
+    const t0 = agora(), falta = !cam.d || !cam.dedo, corpo = det.pose.livre && t0 - tCorpo > (E && R.soando ? 0.1 : cam.fps < 24 ? CEL && cam.ms > 55 ? 0.12 : 0 : !cam.p || falta ? 0.06 : 0.33), mao = det.maos.livre;
     if (corpo) { tCorpo = t0; tPose = t; det.pose.livre = false; if (mao && !f.clone) det.pose.w.postMessage({ img: f, t }); else { const g = mao ? f.clone() : f; det.pose.w.postMessage({ img: g, t }, [g]); } } // o Firefox manda ImageBitmap, que o postMessage copia sozinho
     if (mao) { det.maos.livre = false; det.maos.w.postMessage({ img: f, t }, [f]); } else { larga(); if (!corpo) guardada = { f, t }; }
   };
@@ -212,5 +214,25 @@ $('sens').oninput = e => { R.sensibilidade = +e.target.value; };
 addEventListener('keydown', e => { if (e.code === 'Space' && modo && modo !== 'ouvir') { e.preventDefault(); R.corta(agora()); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && modo) para(); });
 window.__R = R; window.__A = A; botaoEnsina(); window.__orq = () => orq;
+// ---------- entradas por naipe ----------
+// do pódio, da esquerda para a direita. No espelho da tela os lados são os mesmos do regente
+const POSTOS = [['v1', 'Violinos I', 'à sua esquerda'], ['v2', 'Violinos II', 'à esquerda do centro'], ['va', 'Violas', 'à direita do centro'], ['vc', 'Cellos e baixos', 'à sua direita']];
+$('naipes').replaceChildren(...POSTOS.map(([id, nome], i) => { const b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.append(nome, s); b.onpointerdown = () => chama(i); b.onclick = e => { if (!e.detail) chama(i); }; return b; }));
+function chama(i) { if (E && modo && modo !== 'ouvir') E.chama(POSTOS[i][0], agora(), R.pos); }
+function mostraNaipes() {
+  if (!E || $('naipes').hidden) return; const v = E.proxima(R.pos - 0.5), falta = v ? Math.ceil(v.t - R.pos - 1e-6) : 99;
+  POSTOS.forEach(([id], i) => { const s = E.lista.find(x => x.id === id), b = $('naipes').children[i], vem = R.soando && s === v && !s.dentro && !s.livre && falta <= 4 && falta > 0, c = modo === 'ouvir' ? (R.pos >= s.t ? 'toca' : '') : s.dentro ? 'toca' : s.nota === 'faltou' ? 'faltou' : vem ? 'vem' : '', x = s.dentro ? (s.nota === 'tarde' ? 'entrou atrasado' : 'tocando') : s.nota === 'faltou' ? 'esperando você' : vem ? `em ${falta}` : `compasso ${(s.t - BR) / 4 + 1}`; if (b.className !== c) b.className = c; if (b.lastChild.textContent !== x) b.lastChild.textContent = x; });
+}
+function fraseNaipe() {
+  if (!E || ens || R.estado !== 'tocando' && R.estado !== 'fermata') return ''; const t = agora(), u = E.lista.filter(s => s.quando !== null && t - s.quando < 3).at(-1), onde = s => POSTOS.find(p => p[0] === s.id)[2];
+  const v = E.proxima(R.pos - 0.2); if (u) { if (u.nota === 'certa') return `${u.nome}: entrada na hora.`; if (u.nota === 'tarde') return `${u.nome}: entrada atrasada. Olhe antes do 1.`; return u.outro ? `${u.nome} não entraram: você olhou para ${u.outro.nome}.` : `${u.nome} não entraram: olhe para o naipe, ${onde(u)}, antes do 1.`; }
+  return v && !v.livre && !v.dentro && v.t - R.pos <= 4 ? `${v.nome} no próximo 1: olhe agora, ${onde(v)}.` : '';
+}
+function escolhePeca(q) {
+  para(); const e = q === 'entradas'; PARTES = desloca(e ? COM_ENTRADAS.partes : PECA); E = e ? new Entradas(COM_ENTRADAS.entradas.map(s => ({ ...s, t: s.t + BR }))) : null; R.peca(comeca(PARTES)); $('naipes').hidden = !e; $('titulo').textContent = e ? COM_ENTRADAS.titulo : TITULO;
+  cursor = desenhaPeca(e ? COM_ENTRADAS.tema : PECA[0].notas, e ? COM_ENTRADAS.entradas : []); zera(); mostraNaipes(); window.__E = E;
+}
+$('peca').onchange = () => escolhePeca($('peca').value); if ($('peca').value === 'entradas') escolhePeca('entradas'); // o navegador pode lembrar a escolha ao recarregar
+addEventListener('keydown', e => { const i = '1234'.indexOf(e.key); if (E && modo && i >= 0 && !e.repeat) chama(i); });
 // instalável, e abre sem internet depois do primeiro uso. No computador os arquivos vêm do INICIAR, sempre os mais novos
 if (!LOCAL && 'serviceWorker' in navigator) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!modo && !carregando) location.reload(); }, { once: true }); navigator.serviceWorker.register('sw.js').catch(e => console.warn(e)); }

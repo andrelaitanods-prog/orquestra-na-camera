@@ -1,7 +1,7 @@
 // Desenha a melodia (Violinos I) em SVG e o cursor de posição.
 const NS = 'http://www.w3.org/2000/svg', LET = 'CDEFGAB';
 const el = (p, n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; p.append(e); return e; };
-export function partitura(svg, notas, compassos, porLinha = 4, W = 1000) {
+export function partitura(svg, notas, compassos, porLinha = 4, W = 1000, marcas = []) {
   const HL = 104, E = 9, M0 = 82, CW = (W - M0 - 8) / porLinha, linhas = Math.ceil(compassos / porLinha);
   svg.setAttribute('viewBox', `0 0 ${W} ${linhas * HL}`); svg.replaceChildren();
   const pauta = l => l * HL + 38, xDe = t => { const c = Math.min(compassos - 1, Math.floor(t / 4)); return M0 + (c % porLinha) * CW + 20 + (t - c * 4) / 4 * (CW - 22); };
@@ -13,6 +13,7 @@ export function partitura(svg, notas, compassos, porLinha = 4, W = 1000) {
     if (!l) for (const d of [0, 2]) el(svg, 'text', { class: 'formula', x: 62, y: y + (d + 1.75) * E, 'font-size': 23 }, '4');
     for (let c = 0; c < porLinha && l * porLinha + c < compassos; c++) { const x = M0 + (c + 1) * CW; el(svg, 'path', { class: 'barra', d: `M${x} ${y}V${y + 4 * E}` }); el(svg, 'text', { class: 'num', x: M0 + c * CW + 4, y: y - 13, 'font-size': 11 }, l * porLinha + c + 1); }
   }
+  for (const m of marcas) el(svg, 'text', { class: 'entrada', x: xDe(m.t) + 2, y: pauta(Math.floor(m.t / 4 / porLinha)) - 13, 'font-size': 13 }, m.nome);
   const xf = M0 + porLinha * CW + 4; el(svg, 'path', { class: 'fim', d: `M${xf} ${pauta(linhas - 1)}v${4 * E}` });
   const cab = []; // cabeças, com as notas que atravessam a barra partidas e ligadas
   for (const n of notas) { let t = n.t, r = n.d, ant = null; while (r > 1e-6) { const d = Math.min(r, (Math.floor(t / 4) + 1) * 4 - t); const h = { t, d, nome: n.nome, liga: ant, nota: n }; cab.push(h); ant = h; t += d; r -= d; } }

@@ -28,6 +28,9 @@ svg{display:block;width:100%;height:auto}.pauta,.barra,.haste{stroke:#141414;fil
 details{margin-top:14px;background:var(--p);border-radius:12px;padding:12px 18px}summary{cursor:pointer;font-weight:600}li{margin:6px 0}
 @media(max-width:800px){.palco{grid-template-columns:1fr}.lado{flex-direction:row;flex-wrap:wrap}.lado>*{flex:1 1 130px}}
 #diagrama{max-width:220px;flex:none}#diagrama path{fill:none;stroke:var(--s);stroke-width:2;opacity:.6}#diagrama circle{fill:var(--l);stroke:var(--s)}#diagrama .agora{fill:var(--a)}#diagrama .erro{fill:var(--o)}
+header select{width:auto;margin:0;padding:10px}.entrada{fill:#1d5fb4;font-weight:700}
+#naipes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}#naipes button{padding:8px 4px;min-width:0;line-height:1.2;font-weight:600;color:var(--s)}#naipes small{display:block;font-weight:400;font-size:12px;min-height:1.2em}
+#naipes .toca{background:#1d4a86;border-color:var(--a);color:#fff}#naipes .vem{border-color:var(--o);color:var(--o);box-shadow:0 0 0 2px var(--o)}#naipes .faltou{background:#5a2a1c;border-color:var(--o);color:#fff}
 /* ajustes: no computador ficam sempre à vista; no celular, recolhidos */
 #ajustes{all:unset;display:block}#ajustes>summary{display:none}#ajustes>*+*{margin-top:11px}#ajustes button{width:100%}
 #conta,.so-cel{display:none}
@@ -38,24 +41,27 @@ details{margin-top:14px;background:var(--p);border-radius:12px;padding:12px 18px
 .cel .cena{aspect-ratio:4/3}.cel #diagrama,.cel .lado>div{display:none}
 .cel #ajustes>summary{display:list-item;padding:10px 0}.cel input[type=range]{height:36px}.cel input[type=checkbox]{width:24px;height:24px;vertical-align:middle;margin-right:8px}
 /* regendo: tudo cabe na tela, sem rolar, e se lê a dois metros */
-.cel.rege{overflow:hidden;position:fixed;inset:0}.cel.rege main{height:100dvh;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;grid-template:"c" minmax(0,1fr) "e" auto "n" auto "f" clamp(90px,24dvh,230px) "b" auto/minmax(0,1fr)}
+.cel.rege{overflow:hidden;position:fixed;inset:0}.cel.rege main{height:100dvh;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;grid-template:"c" minmax(0,1fr) "e" auto "s" auto "n" auto "f" clamp(90px,24dvh,230px) "b" auto/minmax(0,1fr)}
 .cel.rege .palco,.cel.rege .palco>div:first-child{display:contents}.cel.rege h1,.cel.rege #ajustes,.cel.rege main>details,.cel.rege .folha h2{display:none}
 .cel.rege header{grid-area:b;margin:0;flex-wrap:nowrap}.cel.rege header button{display:none;min-height:46px;font-size:16px;flex:1}.cel.rege header button.ativo,.cel.rege #recomeco{display:block}
 .cel.rege .cena{grid-area:c;aspect-ratio:auto;max-height:none;height:100%}
 .cel.rege #estado{grid-area:e;padding:0 2px;font-size:clamp(20px,6vw,30px);line-height:1.2;min-height:2.4em}
 .cel.rege .lado{grid-area:n;flex-flow:row nowrap;padding:8px 14px}.cel.rege .lado>div{display:block;flex:1 1 0;min-width:0}.cel.rege .lado b{font-size:clamp(28px,9vw,46px)}.cel.rege #art{font-size:clamp(20px,6vw,30px)}
+.cel header select{flex:1 1 100%;min-height:48px;order:-1}.cel.rege header select{display:none}.cel.rege #naipes{grid-area:s;margin:0;gap:5px}.cel.rege #naipes button{padding:7px 2px;font-size:13px}
 .cel.rege .folha{grid-area:f;margin:0;padding:4px 8px;overflow:hidden}
 .cel.rege #conta{display:block;position:absolute;left:12px;bottom:0;font:800 clamp(90px,34vmin,220px)/1 "Segoe UI",system-ui,sans-serif;color:#fff;text-shadow:0 0 18px #000,0 0 6px #000;font-variant-numeric:tabular-nums}.cel.rege.canhoto #conta{left:auto;right:12px}#conta.erro{color:var(--o)!important}#conta.mudo{color:var(--a)!important}
-.cel.rege[data-modo=ouvir] .cena{display:none}.cel.rege[data-modo=ouvir] main{grid-template-rows:0 auto auto minmax(0,1fr) auto}
-@media(orientation:landscape){.cel.rege main{grid-template:"c e" minmax(0,1fr) "c n" auto "c b" auto/minmax(0,1.5fr) minmax(210px,1fr)}.cel.rege .folha{display:none}.cel.rege #estado{font-size:clamp(18px,3.2vw,28px);align-self:center}.cel.rege .lado{padding:6px 10px}.cel.rege .lado b{font-size:clamp(24px,4.6vw,40px)}.cel.rege #art{font-size:clamp(16px,2.8vw,24px)}.cel .cena{max-height:70dvh}
-.cel.rege[data-modo=ouvir] main{grid-template:"f f" minmax(0,1fr) "n b" auto/1fr 1fr}.cel.rege[data-modo=ouvir] .folha{display:block}.cel.rege[data-modo=ouvir] #estado{display:none}}
+.cel.rege[data-modo=ouvir] .cena{display:none}.cel.rege[data-modo=ouvir] main{grid-template-rows:0 auto auto auto minmax(0,1fr) auto}
+@media(orientation:landscape){.cel.rege main{grid-template:"c e" minmax(0,1fr) "c s" auto "c n" auto "c b" auto/minmax(0,1.5fr) minmax(210px,1fr)}.cel.rege .folha{display:none}.cel.rege #estado{font-size:clamp(18px,3.2vw,28px);align-self:center}.cel.rege .lado{padding:6px 10px}.cel.rege .lado b{font-size:clamp(24px,4.6vw,40px)}.cel.rege #art{font-size:clamp(16px,2.8vw,24px)}.cel .cena{max-height:70dvh}
+.cel.rege[data-modo=ouvir] main{grid-template:"f f" minmax(0,1fr) "n b" auto/1fr 1fr}.cel.rege[data-modo=ouvir] .folha{display:block}.cel.rege[data-modo=ouvir] #estado,.cel.rege[data-modo=ouvir] #naipes{display:none}}
 </style></head><body><main>
 <header><h1>Orquestra na Câmera</h1>
+<select id="peca" aria-label="O que reger"><option value="todos">Todos tocam juntos</option><option value="entradas">Treinar entradas por naipe</option></select>
 <button id="ouvir">Ouvir a peça</button><button id="mouse">Reger com o mouse</button><button id="camera" class="pri">Reger com a câmera</button><button id="recomeco" disabled>Recomeçar</button></header>
 <div class="palco">
 <div><div class="cena" id="cena"><video id="video" playsinline muted></video><canvas id="tela"></canvas><div id="conta" aria-hidden="true"></div>
 <div class="vazio" id="vazio"><p class="so-pc">Fique de frente para a câmera, com a cabeça e os braços aparecendo.<br>A imagem é analisada neste computador e não é enviada nem gravada.<br>Para ajustes, só os números do movimento ficam na pasta "registros" do app.</p><p class="so-cel">Apoie o celular em pé ou deitado, na altura do peito, e afaste-se uns 2 passos: a cabeça e os dois braços precisam aparecer.<br><br>A imagem é analisada no próprio celular e não é enviada nem gravada.</p></div></div>
-<div id="estado" role="status">Escolha como quer reger.</div></div>
+<div id="estado" role="status">Escolha como quer reger.</div>
+<div id="naipes" hidden role="group" aria-label="Naipes, como você os vê do pódio"></div></div>
 <div class="lado"><div><b id="bpm">–</b><span>pulsos por minuto</span></div>
 <div><b id="din">mp</b><span>dinâmica</span><div class="nivel" style="margin-top:8px"><i id="nivel"></i></div></div>
 <div><b id="art">neutra</b><span>articulação</span></div>
@@ -76,6 +82,7 @@ details{margin-top:14px;background:var(--p);border-radius:12px;padding:12px 18px
 <li><b>Andamento:</b> cada ictus é um pulso. Ela acelera com você e espera se você segurar o tempo.</li>
 <li><b>Dinâmica:</b> gesto maior, mais forte. A outra mão erguida e sem bater também manda: subindo cresce, descendo diminui.</li>
 <li><b>Articulação:</b> a orquestra já reconhece gesto contínuo (legato), agulhada curta de punho (staccato) e queda rápida com subida lenta (marcato). Para ajustar ao seu jeito, clique em "Ensinar meu gesto" e reja 16 tempos de cada. Notas longas continuam quase inteiras.</li>
+<li><b>Entradas por naipe:</b> em "Treinar entradas por naipe", os cellos começam e cada naipe só entra se você <b>olhar para ele antes do 1</b> da entrada, uns dois tempos antes, como no pódio: violinos I na ponta esquerda, violinos II à esquerda do centro, violas à direita do centro, cellos e baixos na ponta direita. Estender a outra mão para aquele lado também vale. Com o mouse, use as teclas 1 a 4; com o dedo, toque no nome do naipe.</li>
 <li><b>Fermata:</b> pare a mão. A nota fica até o próximo ictus.</li>
 <li><b>Corte:</b> com a outra mão erguida, faça um gesto decidido e pare: um golpe para baixo, para o lado, ou o laço que fecha. Fechar a mão também corta. Na nota final ou numa fermata basta um gesto pequeno; com a música andando, prepare a mão parada no alto antes. Baixar os braços e a barra de espaço também cortam.</li>
 <li><b>Voltar depois do corte:</b> pare um instante e dê um novo levare no 1. Se cortar no meio de um compasso, ela volta ao começo dele.</li></ul></details>

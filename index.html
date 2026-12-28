@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1626"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Orquestra">
+<title>Orquestra na Câmera</title>
+<style>
+:root{--f:#0d1626;--p:#15223a;--l:#2a3b5c;--t:#eaf0fa;--s:#a9b8d2;--a:#6fb1ff;--o:#ffb454;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px 20px 40px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}h1{font-size:22px;margin:0 auto 0 0}
+button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--a)}button:disabled{opacity:.45;cursor:default}.pri{background:#2563b8;border-color:#2563b8;font-weight:600}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.palco{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}
+.cena{position:relative;background:#070d18;border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:52vh;width:100%;touch-action:none}
+.cena video,.cena canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cena video{transform:scaleX(-1)}
+.vazio{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--s)}
+#estado{padding:10px 4px 0;font-size:19px;font-weight:600}#estado.erro{color:var(--o)}
+.lado{display:flex;flex-direction:column;gap:11px;background:var(--p);border-radius:12px;padding:14px 18px}
+.lado b{display:block;font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums}.lado span{color:var(--s);font-size:14px}
+#art{font-size:28px}select{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;color:var(--t);background:var(--f);border:1px solid var(--l);border-radius:8px;padding:8px}
+#din{font-family:Georgia,serif;font-style:italic}.nivel{height:12px;background:var(--f);border-radius:6px;overflow:hidden}.nivel i{display:block;height:100%;background:var(--o);transform-origin:left;transform:scaleX(.4)}
+label{display:block;font-size:14px;color:var(--s)}label input[type=range]{width:100%;accent-color:var(--a)}
+.folha{background:#f7f5ef;color:#141414;border-radius:12px;margin-top:14px;padding:10px 14px}.folha h2{font-size:15px;margin:2px 4px 4px;font-weight:600}
+svg{display:block;width:100%;height:auto}.pauta,.barra,.haste{stroke:#141414;fill:none}.pauta{stroke-width:.8;stroke:#666}.barra,.haste{stroke-width:1.3}.fim{stroke:#141414;stroke-width:4}
+.cheia{fill:#141414}.oca{fill:#f7f5ef;stroke:#141414;stroke-width:2}.trave{stroke:#141414;stroke-width:4.5}.band,.liga{stroke:#141414;stroke-width:1.6;fill:none}
+.clave,.acid{font-family:"Segoe UI Symbol","Noto Music",serif}.formula{font:700 23px Georgia,serif}.num{fill:#666}.cursor{fill:#ffb45480}
+.ja .cheia{fill:#1d5fb4}.ja .oca{stroke:#1d5fb4}
+details{margin-top:14px;background:var(--p);border-radius:12px;padding:12px 18px}summary{cursor:pointer;font-weight:600}li{margin:6px 0}
+@media(max-width:800px){.palco{grid-template-columns:1fr}.lado{flex-direction:row;flex-wrap:wrap}.lado>*{flex:1 1 130px}}
+#diagrama{max-width:220px;flex:none}#diagrama path{fill:none;stroke:var(--s);stroke-width:2;opacity:.6}#diagrama circle{fill:var(--l);stroke:var(--s)}#diagrama .agora{fill:var(--a)}#diagrama .erro{fill:var(--o)}
+/* ajustes: no computador ficam sempre à vista; no celular, recolhidos */
+#ajustes{all:unset;display:block}#ajustes>summary{display:none}#ajustes>*+*{margin-top:11px}#ajustes button{width:100%}
+#conta,.so-cel{display:none}
+/* celular (classe posta pelo app.js) */
+.cel main{padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.cel .so-cel{display:block}.cel .so-pc{display:none}
+.cel header h1{flex:1 0 100%}.cel header button{flex:1 1 44%;min-height:52px}.cel header .pri{order:-1;flex-basis:100%;font-size:19px;min-height:60px}.cel header h1{order:-2}
+.cel .cena{aspect-ratio:4/3}.cel #diagrama,.cel .lado>div{display:none}
+.cel #ajustes>summary{display:list-item;padding:10px 0}.cel input[type=range]{height:36px}.cel input[type=checkbox]{width:24px;height:24px;vertical-align:middle;margin-right:8px}
+/* regendo: tudo cabe na tela, sem rolar, e se lê a dois metros */
+.cel.rege{overflow:hidden;position:fixed;inset:0}.cel.rege main{height:100dvh;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;grid-template:"c" minmax(0,1fr) "e" auto "n" auto "f" clamp(90px,24dvh,230px) "b" auto/minmax(0,1fr)}
+.cel.rege .palco,.cel.rege .palco>div:first-child{display:contents}.cel.rege h1,.cel.rege #ajustes,.cel.rege main>details,.cel.rege .folha h2{display:none}
+.cel.rege header{grid-area:b;margin:0;flex-wrap:nowrap}.cel.rege header button{display:none;min-height:46px;font-size:16px;flex:1}.cel.rege header button.ativo,.cel.rege #recomeco{display:block}
+.cel.rege .cena{grid-area:c;aspect-ratio:auto;max-height:none;height:100%}
+.cel.rege #estado{grid-area:e;padding:0 2px;font-size:clamp(20px,6vw,30px);line-height:1.2;min-height:2.4em}
+.cel.rege .lado{grid-area:n;flex-flow:row nowrap;padding:8px 14px}.cel.rege .lado>div{display:block;flex:1 1 0;min-width:0}.cel.rege .lado b{font-size:clamp(28px,9vw,46px)}.cel.rege #art{font-size:clamp(20px,6vw,30px)}
+.cel.rege .folha{grid-area:f;margin:0;padding:4px 8px;overflow:hidden}
+.cel.rege #conta{display:block;position:absolute;left:12px;bottom:0;font:800 clamp(90px,34vmin,220px)/1 "Segoe UI",system-ui,sans-serif;color:#fff;text-shadow:0 0 18px #000,0 0 6px #000;font-variant-numeric:tabular-nums}.cel.rege.canhoto #conta{left:auto;right:12px}#conta.erro{color:var(--o)!important}#conta.mudo{color:var(--a)!important}
+.cel.rege[data-modo=ouvir] .cena{display:none}.cel.rege[data-modo=ouvir] main{grid-template-rows:0 auto auto minmax(0,1fr) auto}
+@media(orientation:landscape){.cel.rege main{grid-template:"c e" minmax(0,1fr) "c n" auto "c b" auto/minmax(0,1.5fr) minmax(210px,1fr)}.cel.rege .folha{display:none}.cel.rege #estado{font-size:clamp(18px,3.2vw,28px);align-self:center}.cel.rege .lado{padding:6px 10px}.cel.rege .lado b{font-size:clamp(24px,4.6vw,40px)}.cel.rege #art{font-size:clamp(16px,2.8vw,24px)}.cel .cena{max-height:70dvh}
+.cel.rege[data-modo=ouvir] main{grid-template:"f f" minmax(0,1fr) "n b" auto/1fr 1fr}.cel.rege[data-modo=ouvir] .folha{display:block}.cel.rege[data-modo=ouvir] #estado{display:none}}
+</style></head><body><main>
+<header><h1>Orquestra na Câmera</h1>
+<button id="ouvir">Ouvir a peça</button><button id="mouse">Reger com o mouse</button><button id="camera" class="pri">Reger com a câmera</button><button id="recomeco" disabled>Recomeçar</button></header>
+<div class="palco">
+<div><div class="cena" id="cena"><video id="video" playsinline muted></video><canvas id="tela"></canvas><div id="conta" aria-hidden="true"></div>
+<div class="vazio" id="vazio"><p class="so-pc">Fique de frente para a câmera, com a cabeça e os braços aparecendo.<br>A imagem é analisada neste computador e não é enviada nem gravada.<br>Para ajustes, só os números do movimento ficam na pasta "registros" do app.</p><p class="so-cel">Apoie o celular em pé ou deitado, na altura do peito, e afaste-se uns 2 passos: a cabeça e os dois braços precisam aparecer.<br><br>A imagem é analisada no próprio celular e não é enviada nem gravada.</p></div></div>
+<div id="estado" role="status">Escolha como quer reger.</div></div>
+<div class="lado"><div><b id="bpm">–</b><span>pulsos por minuto</span></div>
+<div><b id="din">mp</b><span>dinâmica</span><div class="nivel" style="margin-top:8px"><i id="nivel"></i></div></div>
+<div><b id="art">neutra</b><span>articulação</span></div>
+<svg id="diagrama" viewBox="0 0 220 112" role="img" aria-label="Diagrama do compasso em 4"><path d="M112 8V88Q104 66 52 74Q34 78 34 64Q70 52 168 72Q190 74 186 58Q160 42 122 58Q116 34 114 10"/><circle id="b0" cx="112" cy="90" r="9"/><circle id="b1" cx="46" cy="74" r="9"/><circle id="b2" cx="174" cy="73" r="9"/><circle id="b3" cx="124" cy="57" r="9"/></svg>
+<details id="ajustes" open><summary>Ajustes</summary>
+<label>Quem escolhe a articulação<select id="escolha"><option value="gesto">Pelo meu gesto</option><option value="legato">Sempre legato</option><option value="staccato">Sempre staccato</option><option value="marcato">Sempre marcato</option></select></label>
+<button id="ensina" disabled>Ensinar meu gesto</button>
+<label>Resposta ao tamanho do gesto<input type="range" id="sens" min="0.5" max="2" step="0.05" value="1"></label>
+<label>Som mais cedo ou mais tarde<input type="range" id="adianta" min="-0.1" max="0.2" step="0.01" value="0"></label>
+<button id="rapida" hidden>Câmera rápida (menos borrão)</button>
+<label><input type="checkbox" id="branco" checked> Compasso em branco antes de a orquestra entrar</label>
+<label><input type="checkbox" id="canhoto"> Bato com a mão esquerda</label>
+<button id="envia" hidden>Enviar o registro do ensaio</button><span id="medida"></span></details></div></div>
+<div class="folha"><h2 id="titulo"></h2><svg id="partitura" role="img" aria-label="Melodia dos primeiros violinos"></svg></div>
+<details open id="ajuda"><summary>Como a orquestra lê o seu gesto</summary><ul>
+<li><b>Começar:</b> mãos erguidas e paradas até aparecer "Pronto". Depois dê o levare de um tempo e o primeiro ictus.</li>
+<li><b>Compasso:</b> a peça é em 4 e a orquestra só segue o diagrama: 1 para baixo, 2 para dentro, 3 para fora, 4 de volta ao centro. Reger tudo em 1, em 2 ou em 3 faz a orquestra parar. Se ela parar, recomeça do compasso em que o desenho se perdeu.</li>
+<li><b>Andamento:</b> cada ictus é um pulso. Ela acelera com você e espera se você segurar o tempo.</li>
+<li><b>Dinâmica:</b> gesto maior, mais forte. A outra mão erguida e sem bater também manda: subindo cresce, descendo diminui.</li>
+<li><b>Articulação:</b> a orquestra já reconhece gesto contínuo (legato), agulhada curta de punho (staccato) e queda rápida com subida lenta (marcato). Para ajustar ao seu jeito, clique em "Ensinar meu gesto" e reja 16 tempos de cada. Notas longas continuam quase inteiras.</li>
+<li><b>Fermata:</b> pare a mão. A nota fica até o próximo ictus.</li>
+<li><b>Corte:</b> com a outra mão erguida, faça um gesto decidido e pare: um golpe para baixo, para o lado, ou o laço que fecha. Fechar a mão também corta. Na nota final ou numa fermata basta um gesto pequeno; com a música andando, prepare a mão parada no alto antes. Baixar os braços e a barra de espaço também cortam.</li>
+<li><b>Voltar depois do corte:</b> pare um instante e dê um novo levare no 1. Se cortar no meio de um compasso, ela volta ao começo dele.</li></ul></details>
+</main><script type="module" src="app.js"></script></body></html>
